@@ -1,0 +1,28 @@
+﻿# Godot 4+ generated files
+.godot/
+/android/
+
+# Windows temporary files
+Thumbs.db
+Desktop.ini
+
+# macOS metadata
+.DS_Store
+
+# Private VS Code workspace settings; keep shareable recommendations
+.vscode/*
+!.vscode/extensions.json
+
+# Local build and export output
+/build/
+/dist/
+/export/
+*.pck
+
+# Signing keys and certificates
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.key
+*.pem

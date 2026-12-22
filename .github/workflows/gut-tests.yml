@@ -1,0 +1,79 @@
+name: GUT Tests
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  gut-tests:
+    name: GUT tests (Godot 4.7.2)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Download Godot 4.7.2 Standard
+        shell: bash
+        run: |
+          GODOT_ARCHIVE="${RUNNER_TEMP}/Godot_v4.7.2-stable_linux.x86_64.zip"
+          GODOT_DIR="${RUNNER_TEMP}/godot-4.7.2"
+          GODOT_URL="https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip"
+          curl --fail --location --silent --show-error "$GODOT_URL" --output "$GODOT_ARCHIVE"
+          mkdir -p "$GODOT_DIR"
+          unzip -q "$GODOT_ARCHIVE" -d "$GODOT_DIR"
+          GODOT_BIN="${GODOT_DIR}/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$GODOT_BIN"
+          echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
+
+      - name: Verify Godot version
+        shell: bash
+        run: |
+          GODOT_VERSION="$("$GODOT_BIN" --headless --version)"
+          echo "Godot version: $GODOT_VERSION"
+          if [[ "$GODOT_VERSION" != 4.7.2.stable* ]]; then
+            echo "Expected Godot 4.7.2.stable, got $GODOT_VERSION" >&2
+            exit 1
+          fi
+
+      - name: Verify GUT version
+        shell: bash
+        run: |
+          GUT_VERSION="$(sed -n 's/^version="\([^"]*\)"$/\1/p' addons/gut/plugin.cfg)"
+          echo "GUT version: $GUT_VERSION"
+          if [[ "$GUT_VERSION" != "9.7.1" ]]; then
+            echo "Expected GUT 9.7.1, got $GUT_VERSION" >&2
+            exit 1
+          fi
+
+      - name: Import project resources
+        shell: bash
+        run: |
+          "$GODOT_BIN" --headless --editor --path "$GITHUB_WORKSPACE" --import
+
+      - name: Run GUT tests
+        shell: bash
+        run: |
+          "$GODOT_BIN" \
+            --headless \
+            --path "$GITHUB_WORKSPACE" \
+            -s res://addons/gut/gut_cmdln.gd \
+            -gdir=res://test/unit \
+            -ginclude_subdirs \
+            -gexit
+
+      - name: Run Headless Smoke Test
+        shell: bash
+        run: |
+          "$GODOT_BIN" \
+            --headless \
+            --path "$GITHUB_WORKSPACE" \
+            --log-file "$RUNNER_TEMP/godot-game-template-smoke.log" \
+            --quit-after 3
